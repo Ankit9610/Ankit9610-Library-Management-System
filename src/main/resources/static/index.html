@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Library Management System</title>
+    <style>
+        body { font-family: sans-serif; max-width: 800px; margin: 2rem auto; padding: 0 1rem; }
+        .form-group { margin-bottom: 1rem; }
+        input { padding: 0.5rem; margin-right: 0.5rem; width: 200px; }
+        button { padding: 0.5rem 1rem; cursor: pointer; background-color: #28a745; color: white; border: none; }
+        button.delete { background-color: #dc3545; }
+        table { width: 100%; border-collapse: collapse; margin-top: 2rem; }
+        th, td { border: 1px solid #ddd; padding: 0.5rem; text-align: left; }
+        th { background-color: #f4f4f4; }
+    </style>
+</head>
+<body>
+
+    <h1>Library Management System</h1>
+
+    <div class="form-group">
+        <h3>Add a New Book</h3>
+        <input type="text" id="title" placeholder="Book Title" required>
+        <input type="text" id="author" placeholder="Author Name" required>
+        <input type="text" id="isbn" placeholder="ISBN Number" required>
+        <button onclick="addBook()">Add Book</button>
+    </div>
+
+    <hr>
+
+    <h3>Book List</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Title</th>
+                <th>Author</th>
+                <th>ISBN</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody id="bookTableBody">
+            </tbody>
+    </table>
+
+    <script>
+        const API_URL = '/api/books';
+
+        // We need a Function to Fetch and Display that Books
+        async function loadBooks() {
+            const response = await fetch(API_URL);
+            const books = await response.json();
+            
+            const tableBody = document.getElementById('bookTableBody');
+            tableBody.innerHTML = ''; // This helps to clear existing list
+
+            books.forEach(book => {
+                const row = `
+                    <tr>
+                        <td>${book.id}</td>
+                        <td>${book.title}</td>
+                        <td>${book.author}</td>
+                        <td>${book.isbn}</td>
+                        <td><button class="delete" onclick="deleteBook(${book.id})">Delete</button></td>
+                    </tr>
+                `;
+                tableBody.innerHTML += row;
+            });
+        }
+
+        //  Function to Add a Book
+        async function addBook() {
+            const title = document.getElementById('title').value;
+            const author = document.getElementById('author').value;
+            const isbn = document.getElementById('isbn').value;
+
+            if(!title || !author || !isbn) {
+                alert("Please fill all fields!");
+                return;
+            }
+
+            const bookData = { title, author, isbn };
+
+            await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(bookData)
+            });
+
+            // Clear inputs and reload list
+            document.getElementById('title').value = '';
+            document.getElementById('author').value = '';
+            document.getElementById('isbn').value = '';
+            loadBooks();
+        }
+
+        // Function to Delete a Book
+        async function deleteBook(id) {
+            if(confirm('Are you sure you want to delete this book?')) {
+                await fetch(`${API_URL}/${id}`, { method: 'DELETE' });
+                loadBooks();
+            }
+        }
+
+        // Load books when page opens
+        loadBooks();
+    </script>
+
+</body>
+</html>
